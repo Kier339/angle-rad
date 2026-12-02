@@ -5,7 +5,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 OUT="$ROOT/build"
 APP="angle-rad"
-VERSION="${VERSION:-1.1}"
+VERSION="${VERSION:-1.2}"
 MIN_API="${MIN_API:-24}"
 
 die() { echo "错误：$*" >&2; exit 1; }

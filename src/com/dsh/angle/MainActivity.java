@@ -23,7 +23,6 @@ import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.EditText;
 import android.widget.LinearLayout;
-import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -62,32 +61,27 @@ public class MainActivity extends Activity {
         Window w = getWindow();
         w.setStatusBarColor(BG);
         w.setNavigationBarColor(BG);
-        w.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
-
-        ScrollView scroll = new ScrollView(this);
-        scroll.setFillViewport(true);
-        scroll.setBackgroundColor(BG);
+        w.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_PAN);
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(dp(20), dp(24), dp(20), dp(28));
-        scroll.addView(root, new ScrollView.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        root.setBackgroundColor(BG);
+        root.setPadding(dp(18), dp(14), dp(18), dp(10));
 
         LinearLayout topRow = new LinearLayout(this);
         topRow.setOrientation(LinearLayout.HORIZONTAL);
         topRow.setGravity(Gravity.CENTER_VERTICAL);
         root.addView(topRow);
 
-        TextView kicker = text("测量学 · 角度与弧度互算", 12, ACCENT);
+        TextView kicker = text("测量学 · 角度与弧度互算", 11, ACCENT);
         kicker.setLetterSpacing(0.08f);
         topRow.addView(kicker, new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-        precisionChip = text("", 11, ACCENT);
+        precisionChip = text("", 10, ACCENT);
         precisionChip.setGravity(Gravity.CENTER);
-        precisionChip.setPadding(dp(10), dp(7), dp(10), dp(7));
-        precisionChip.setMinHeight(dp(32));
+        precisionChip.setPadding(dp(9), dp(5), dp(9), dp(5));
+        precisionChip.setMinHeight(dp(28));
         GradientDrawable chipBg = new GradientDrawable();
         chipBg.setColor(0x00000000);
         chipBg.setCornerRadius(dp(18));
@@ -105,23 +99,25 @@ public class MainActivity extends Activity {
 
         TextView title = text("角度 ⇄ 弧度", 30, TEXT);
         title.setTypeface(Typeface.DEFAULT_BOLD);
-        title.setPadding(0, dp(4), 0, 0);
+        title.setPadding(0, dp(2), 0, 0);
         root.addView(title);
 
-        TextView sub = text("ρ = 206 265″/rad，按教材常数换算", 13, MUTED);
-        sub.setPadding(0, dp(8), 0, dp(20));
+        TextView sub = text("ρ = 206 265″/rad，按教材常数换算", 12, MUTED);
+        sub.setPadding(0, dp(3), 0, dp(10));
         root.addView(sub);
 
         // ---------- 角度 → 弧度 ----------
         LinearLayout card1 = card();
-        root.addView(card1);
+        LinearLayout.LayoutParams c1p = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        c1p.topMargin = dp(10);
+        root.addView(card1, c1p);
 
         card1.addView(sectionTitle("角度 → 弧度", "①"));
-        card1.addView(caption("输入度、分、秒，分和秒可留空"));
 
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setPadding(0, dp(14), 0, 0);
+        row.setPadding(0, dp(8), 0, 0);
         card1.addView(row);
 
         degIn = field("度 °", InputType.TYPE_CLASS_NUMBER
@@ -147,8 +143,8 @@ public class MainActivity extends Activity {
 
         TextView b1 = actionButton("换算为弧度");
         LinearLayout.LayoutParams b1p = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(50));
-        b1p.topMargin = dp(14);
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(44));
+        b1p.topMargin = dp(8);
         card1.addView(b1, b1p);
         b1.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -157,9 +153,9 @@ public class MainActivity extends Activity {
             }
         });
 
-        angleResult = text("", 27, ACCENT);
+        angleResult = text("", 26, ACCENT);
         angleResult.setTypeface(Typeface.DEFAULT_BOLD);
-        angleResult.setPadding(0, dp(16), 0, 0);
+        angleResult.setPadding(0, dp(8), 0, 0);
         angleResult.setTextIsSelectable(true);
         angleResult.setOnLongClickListener(new View.OnLongClickListener() {
             @Override
@@ -169,26 +165,25 @@ public class MainActivity extends Activity {
         });
         card1.addView(angleResult);
 
-        angleSub = text("", 12, MUTED);
-        angleSub.setPadding(0, dp(6), 0, 0);
+        angleSub = text("", 11, MUTED);
+        angleSub.setPadding(0, dp(2), 0, 0);
         angleSub.setTextIsSelectable(true);
         card1.addView(angleSub);
 
         // ---------- 弧度 → 角度 ----------
         LinearLayout card2 = card();
         LinearLayout.LayoutParams c2p = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        c2p.topMargin = dp(14);
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        c2p.topMargin = dp(10);
         root.addView(card2, c2p);
 
         card2.addView(sectionTitle("弧度 → 角度", "②"));
-        card2.addView(caption("输入弧度值，如 1.055"));
 
         radIn = field("弧度 rad", InputType.TYPE_CLASS_NUMBER
                 | InputType.TYPE_NUMBER_FLAG_DECIMAL | InputType.TYPE_NUMBER_FLAG_SIGNED);
         LinearLayout.LayoutParams rip = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(52));
-        rip.topMargin = dp(14);
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(44));
+        rip.topMargin = dp(8);
         card2.addView(radIn, rip);
         radIn.setImeOptions(EditorInfo.IME_ACTION_DONE);
         radIn.setOnEditorActionListener(new TextView.OnEditorActionListener() {
@@ -204,8 +199,8 @@ public class MainActivity extends Activity {
 
         TextView b2 = actionButton("换算为度分秒");
         LinearLayout.LayoutParams b2p = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(50));
-        b2p.topMargin = dp(14);
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(44));
+        b2p.topMargin = dp(8);
         card2.addView(b2, b2p);
         b2.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -214,9 +209,9 @@ public class MainActivity extends Activity {
             }
         });
 
-        radResult = text("", 27, TEXT);
+        radResult = text("", 26, TEXT);
         radResult.setTypeface(Typeface.DEFAULT_BOLD);
-        radResult.setPadding(0, dp(16), 0, 0);
+        radResult.setPadding(0, dp(8), 0, 0);
         radResult.setTextIsSelectable(true);
         radResult.setOnLongClickListener(new View.OnLongClickListener() {
             @Override
@@ -226,18 +221,18 @@ public class MainActivity extends Activity {
         });
         card2.addView(radResult);
 
-        radSub = text("", 12, MUTED);
-        radSub.setPadding(0, dp(6), 0, 0);
+        radSub = text("", 11, MUTED);
+        radSub.setPadding(0, dp(2), 0, 0);
         radSub.setTextIsSelectable(true);
         card2.addView(radSub);
 
         TextView foot = text("1 弧度 = 206 265″ ≈ 57.295 78°\n"
-                + "结果按 ρ = 206 265″/rad 计算，右上角可调小数位", 11, 0xFF61708A);
+                + "结果按 ρ = 206 265″/rad 计算，右上角可调小数位", 10, 0xFF61708A);
         foot.setGravity(Gravity.CENTER);
-        foot.setPadding(0, dp(18), 0, 0);
+        foot.setPadding(0, dp(8), 0, 0);
         root.addView(foot);
 
-        setContentView(scroll);
+        setContentView(root);
     }
 
     private void convertAngle() {
@@ -409,10 +404,10 @@ public class MainActivity extends Activity {
     private LinearLayout card() {
         LinearLayout c = new LinearLayout(this);
         c.setOrientation(LinearLayout.VERTICAL);
-        c.setPadding(dp(18), dp(18), dp(18), dp(18));
+        c.setPadding(dp(14), dp(14), dp(14), dp(14));
         GradientDrawable bg = new GradientDrawable();
         bg.setColor(CARD);
-        bg.setCornerRadius(dp(20));
+        bg.setCornerRadius(dp(18));
         bg.setStroke(dp(1), STROKE);
         c.setBackground(bg);
         c.setElevation(dp(2));
@@ -440,7 +435,7 @@ public class MainActivity extends Activity {
         t.setTypeface(Typeface.DEFAULT_BOLD);
         LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        tp.leftMargin = dp(10);
+        tp.leftMargin = dp(8);
         row.addView(t, tp);
         return row;
     }
@@ -462,7 +457,7 @@ public class MainActivity extends Activity {
         e.setHint(hint);
         e.setHintTextColor(0xFF5B6A82);
         e.setTextColor(TEXT);
-        e.setTextSize(19);
+        e.setTextSize(18);
         e.setGravity(Gravity.CENTER);
         e.setSingleLine(true);
         e.setInputType(inputType);
