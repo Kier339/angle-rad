@@ -1,9 +1,12 @@
 package com.dsh.angle;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
+import android.content.DialogInterface;
+import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
@@ -40,18 +43,22 @@ public class MainActivity extends Activity {
     private static final int ACCENT = 0xFF6EA8FF;
     private static final int TEXT = 0xFFF2F6FF;
     private static final int MUTED = 0xFF8A99B3;
+    private static final String PREFS = "angle_rad";
+    private static final String KEY_DECIMALS = "decimals";
 
     private EditText degIn, minIn, secIn, radIn;
     private TextView angleResult, angleSub, radResult, radSub;
-
-    private final DecimalFormat f6 =
-            new DecimalFormat("0.000000", DecimalFormatSymbols.getInstance(Locale.US));
-    private final DecimalFormat f2 =
-            new DecimalFormat("0.##", DecimalFormatSymbols.getInstance(Locale.US));
+    private TextView precisionChip;
+    private SharedPreferences prefs;
+    private int precision = 6;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
+        precision = prefs.getInt(KEY_DECIMALS, 6);
+        if (precision < 0 || precision > 8) precision = 6;
+
         Window w = getWindow();
         w.setStatusBarColor(BG);
         w.setNavigationBarColor(BG);
@@ -67,9 +74,34 @@ public class MainActivity extends Activity {
         scroll.addView(root, new ScrollView.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
+        LinearLayout topRow = new LinearLayout(this);
+        topRow.setOrientation(LinearLayout.HORIZONTAL);
+        topRow.setGravity(Gravity.CENTER_VERTICAL);
+        root.addView(topRow);
+
         TextView kicker = text("测量学 · 角度与弧度互算", 12, ACCENT);
         kicker.setLetterSpacing(0.08f);
-        root.addView(kicker);
+        topRow.addView(kicker, new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        precisionChip = text("", 11, ACCENT);
+        precisionChip.setGravity(Gravity.CENTER);
+        precisionChip.setPadding(dp(10), dp(7), dp(10), dp(7));
+        precisionChip.setMinHeight(dp(32));
+        GradientDrawable chipBg = new GradientDrawable();
+        chipBg.setColor(0x00000000);
+        chipBg.setCornerRadius(dp(18));
+        chipBg.setStroke(dp(1), 0xFF2E3B52);
+        precisionChip.setBackground(new RippleDrawable(
+                ColorStateList.valueOf(0x22FFFFFF), chipBg, null));
+        precisionChip.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                showPrecisionDialog();
+            }
+        });
+        topRow.addView(precisionChip);
+        updatePrecisionChip();
 
         TextView title = text("角度 ⇄ 弧度", 30, TEXT);
         title.setTypeface(Typeface.DEFAULT_BOLD);
@@ -77,7 +109,7 @@ public class MainActivity extends Activity {
         root.addView(title);
 
         TextView sub = text("ρ = 206 265″/rad，按教材常数换算", 13, MUTED);
-        sub.setPadding(0, dp(4), 0, dp(20));
+        sub.setPadding(0, dp(8), 0, dp(20));
         root.addView(sub);
 
         // ---------- 角度 → 弧度 ----------
@@ -200,7 +232,7 @@ public class MainActivity extends Activity {
         card2.addView(radSub);
 
         TextView foot = text("1 弧度 = 206 265″ ≈ 57.295 78°\n"
-                + "结果按 ρ = 206 265″/rad 计算，长按结果可复制", 11, 0xFF61708A);
+                + "结果按 ρ = 206 265″/rad 计算，右上角可调小数位", 11, 0xFF61708A);
         foot.setGravity(Gravity.CENTER);
         foot.setPadding(0, dp(18), 0, 0);
         root.addView(foot);
@@ -209,23 +241,27 @@ public class MainActivity extends Activity {
     }
 
     private void convertAngle() {
-        Double d = parse(degIn);
-        Double m = parse(minIn);
-        Double s = parse(secIn);
+        convertAngle(true);
+    }
+
+    private void convertAngle(boolean notify) {
+        Double d = parse(degIn, notify);
+        Double m = parse(minIn, notify);
+        Double s = parse(secIn, notify);
         if (d == null || m == null || s == null) return;
 
         if (degIn.getText().toString().trim().isEmpty()
                 && minIn.getText().toString().trim().isEmpty()
                 && secIn.getText().toString().trim().isEmpty()) {
-            toast("请先输入角度");
+            if (notify) toast("请先输入角度");
             return;
         }
         if (m < 0 || s < 0) {
-            toast("分、秒请填正数，符号写在度上");
+            if (notify) toast("分、秒请填正数，符号写在度上");
             return;
         }
         if (m >= 60 || s >= 60) {
-            toast("分和秒应小于 60");
+            if (notify) toast("分和秒应小于 60");
             return;
         }
 
@@ -233,28 +269,32 @@ public class MainActivity extends Activity {
         if (d < 0) totalSec = -totalSec;
         double rad = totalSec / RHO;
 
-        angleResult.setText(f6.format(rad) + " rad");
+        angleResult.setText(fixed(rad) + " rad");
         angleSub.setText("共 " + group(Math.abs(totalSec)) + "″ ÷ 206 265 = "
-                + f6.format(Math.abs(rad)) + " rad");
+                + fixed(Math.abs(rad)) + " rad");
 
-        hideKeyboard();
+        if (notify) hideKeyboard();
     }
 
     private void convertRad() {
+        convertRad(true);
+    }
+
+    private void convertRad(boolean notify) {
         String raw = radIn.getText().toString().trim();
         if (raw.isEmpty() || raw.equals("-") || raw.equals(".")) {
-            toast("请先输入弧度值");
+            if (notify) toast("请先输入弧度值");
             return;
         }
         double rad;
         try {
             rad = Double.parseDouble(raw);
         } catch (NumberFormatException e) {
-            toast("弧度格式不正确");
+            if (notify) toast("弧度格式不正确");
             return;
         }
         if (Double.isNaN(rad) || Double.isInfinite(rad)) {
-            toast("弧度格式不正确");
+            if (notify) toast("弧度格式不正确");
             return;
         }
 
@@ -265,26 +305,74 @@ public class MainActivity extends Activity {
         long m = (long) Math.floor(rem / 60.0);
         double s = rem - m * 60.0;
 
-        s = Math.round(s * 100.0) / 100.0;
+        double scale = Math.pow(10, precision);
+        s = Math.round(s * scale) / scale;
         if (s >= 60) { s = 0; m++; }
         if (m >= 60) { m = 0; d++; }
 
         String sign = rad < 0 ? "−" : "";
-        radResult.setText(sign + d + "° " + m + "′ " + f2.format(s) + "″");
+        radResult.setText(sign + d + "° " + m + "′ " + trimZeros(fixed(s)) + "″");
         radSub.setText("× 206 265 = " + group(abs) + "″  ·  "
-                + f6.format(rad * 180.0 / Math.PI) + "°");
+                + fixed(rad * 180.0 / Math.PI) + "°");
 
-        hideKeyboard();
+        if (notify) hideKeyboard();
     }
 
-    private Double parse(EditText e) {
+    private void showPrecisionDialog() {
+        final String[] labels = new String[9];
+        labels[0] = "0 位（整数）";
+        for (int i = 1; i <= 8; i++) labels[i] = i + " 位小数";
+
+        new AlertDialog.Builder(this)
+                .setTitle("结果保留小数位")
+                .setSingleChoiceItems(labels, precision, new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface dialog, int which) {
+                        precision = which;
+                        prefs.edit().putInt(KEY_DECIMALS, precision).apply();
+                        updatePrecisionChip();
+                        if (angleResult.length() > 0) convertAngle(false);
+                        if (radResult.length() > 0) convertRad(false);
+                        dialog.dismiss();
+                    }
+                })
+                .setNegativeButton("取消", null)
+                .show();
+    }
+
+    private void updatePrecisionChip() {
+        precisionChip.setText(precision + " 位小数");
+    }
+
+    private DecimalFormat decimals() {
+        StringBuilder pattern = new StringBuilder("0");
+        if (precision > 0) {
+            pattern.append('.');
+            for (int i = 0; i < precision; i++) pattern.append('0');
+        }
+        return new DecimalFormat(pattern.toString(),
+                DecimalFormatSymbols.getInstance(Locale.US));
+    }
+
+    private String fixed(double v) {
+        return decimals().format(v);
+    }
+
+    private String trimZeros(String s) {
+        if (s.indexOf('.') < 0) return s;
+        s = s.replaceAll("0+$", "");
+        if (s.endsWith(".")) s = s.substring(0, s.length() - 1);
+        return s;
+    }
+
+    private Double parse(EditText e, boolean notify) {
         String raw = e.getText().toString().trim();
         if (raw.isEmpty()) return 0.0;
         if (raw.equals("-") || raw.equals(".")) return 0.0;
         try {
             return Double.parseDouble(raw);
         } catch (NumberFormatException ex) {
-            toast("请输入数字");
+            if (notify) toast("请输入数字");
             return null;
         }
     }
